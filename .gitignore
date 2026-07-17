@@ -70,3 +70,5 @@ downloads/
 **/*.gif
 **/*.webp
 
+credentials.json
+secret-config.js
