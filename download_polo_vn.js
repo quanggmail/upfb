@@ -1,12 +1,12 @@
 const { google } = require('googleapis');
 const fs = require('fs');
 const path = require('path');
-const { GOOGLE_CREDENTIALS_PATH } = require('./private-config');
+const { GOOGLE_SERVICE_ACCOUNT } = require('./private-config');
 
 // --- CẤU HÌNH ---
 const FINAL_CSV_NAME = 'postfb_products_polo_vn.csv';
 const FINAL_CSV_PATH = path.join(__dirname, FINAL_CSV_NAME);
-const KEYFILEPATH = GOOGLE_CREDENTIALS_PATH;
+const KEYFILEPATH = GOOGLE_SERVICE_ACCOUNT;
 const SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
 
 const FOLDERS_TO_PROCESS = [
@@ -18,7 +18,7 @@ const FOLDERS_TO_PROCESS = [
   },
 ];
 
-const auth = new google.auth.GoogleAuth({ keyFile: KEYFILEPATH, scopes: SCOPES });
+const auth = new google.auth.GoogleAuth({ credentials: KEYFILEPATH, scopes: SCOPES });
 const drive = google.drive({ version: 'v3', auth });
 
 const SIZE_GUIDE = "Size M: 55 - 64kg\nSize L: 64 - 73kg\nSize XL: 72 - 82 kg\nSize 2XL: 82 - 90kg";

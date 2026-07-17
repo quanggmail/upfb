@@ -1,7 +1,7 @@
 const { google } = require('googleapis');
 const fs = require('fs');
 const path = require('path');
-const { GOOGLE_CREDENTIALS_PATH } = require('./private-config');
+const { GOOGLE_SERVICE_ACCOUNT } = require('./private-config');
 
 // --- CẤU HÌNH CHUNG ---
 const DOWNLOADS_DIR = path.join(__dirname, 'downloads');
@@ -10,7 +10,7 @@ const RESULT_INDEX_FILE = path.join(DOWNLOADS_DIR, 'result_content_somi_vn.csv')
 const FINAL_CSV_IN_DL = path.join(DOWNLOADS_DIR, 'postfb_products_somi_vn.csv');
 const FINAL_CSV_OUTSIDE = path.join(__dirname, 'postfb_products_somi_vn.csv');
 
-const KEYFILEPATH = GOOGLE_CREDENTIALS_PATH;
+const KEYFILEPATH = GOOGLE_SERVICE_ACCOUNT;
 const SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
 
 // --- DANH SÁCH CÁC FOLDER CẦN XỬ LÝ ---
@@ -29,7 +29,7 @@ const FOLDERS_TO_PROCESS = [
   }
 ];
 
-const auth = new google.auth.GoogleAuth({ keyFile: KEYFILEPATH, scopes: SCOPES });
+const auth = new google.auth.GoogleAuth({ credentials: KEYFILEPATH, scopes: SCOPES });
 const drive = google.drive({ version: 'v3', auth });
 
 /**
