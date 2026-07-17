@@ -1,0 +1,51 @@
+const { chromium } = require('playwright');
+const csv = require('csv-parser');
+const fs = require('fs');
+const path = require('path');
+const { getRandomRowFromCSV, getRandomLineContent, getImagePaths,typeSlowly, postFacebook, postFacebookGroupSale, postFacebookGroupCN } = require('./post_utils');
+const CONFIG = require('./config');
+
+async function processCSVAndPost() {
+    try {
+        const csvPath = CONFIG.getCSVFilePath();
+        const randomRow = await getRandomRowFromCSV(csvPath,  'selected_rows.txt');
+        if (randomRow) {
+            
+            const chromePath = 'C:\\Users\\admin\\chrome\\win64-134.0.6998.165\\chrome-win64\\chrome.exe'; // Your Chrome path
+            const userDataDir = path.join(__dirname, 'quang_profile'); // Your user data directory
+            if (!fs.existsSync(userDataDir)) {
+                fs.mkdirSync(userDataDir, { recursive: true }); // Create if doesn't exist
+            }
+            const context = await chromium.launchPersistentContext(userDataDir, { // Use chromium
+                        executablePath: chromePath,
+                        headless: false // Set to true for headless mode
+            });
+            const success = await postFacebook('https://www.facebook.com', randomRow, context, "Nguyen", "en"); // Pass the row data to the function
+            const context2 = await chromium.launchPersistentContext(userDataDir, {
+                executablePath: chromePath,
+                headless: false // Set to true for headless mode
+            });
+            const successSale = await postFacebookGroupSale('https://www.facebook.com/groups/346957033846248', randomRow, context2, "en");
+            const context3 = await chromium.launchPersistentContext(userDataDir, {
+                executablePath: chromePath,
+                headless: false // Set to true for headless mode
+            });
+            const successGhien = await postFacebookGroupSale('https://www.facebook.com/groups/ghienpierrecardin', randomRow, context3, "en");
+            
+            const context4 = await chromium.launchPersistentContext(userDataDir, {
+                executablePath: chromePath,
+                headless: false // Set to true for headless mode
+            });
+            const successCN = await postFacebookGroupCN('https://www.facebook.com/groups/283232770796004', randomRow, context4, "en");
+            
+
+        } else {
+            console.log("No random row found.");
+        }
+    } catch (error) {
+        console.error("Error processing CSV:", error);
+
+    }
+}
+
+processCSVAndPost();
