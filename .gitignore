@@ -21,7 +21,6 @@ dist/
 
 # Maven
 target/
-dist/
 
 # JetBrains IDE
 .idea/
@@ -70,5 +69,6 @@ downloads/
 **/*.gif
 **/*.webp
 
-credentials.json
 secret-config.js
+
+credential_env.js
