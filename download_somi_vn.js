@@ -1,7 +1,36 @@
 const { google } = require('googleapis');
 const fs = require('fs');
 const path = require('path');
-const { GOOGLE_SERVICE_ACCOUNT } = require('./private-config');
+
+const SERVICE_ACCOUNT_FILE = process.env.GOOGLE_SERVICE_ACCOUNT_FILE || path.join(__dirname, 'google-creds.json');
+
+function loadServiceAccount() {
+  const filePath = SERVICE_ACCOUNT_FILE;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (err) {
+    console.error('Failed to read service account JSON from', filePath, '-', err.message);
+    throw err;
+  }
+}
+
+function normalizePrivateKey(key) {
+  if (!key || typeof key !== 'string') return key;
+  let cleaned = key.trim().replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  cleaned = cleaned.replace(/\n/g, '');
+  cleaned = cleaned.replace(/\s+/g, '');
+  cleaned = cleaned.replace(/-----BEGIN\s*PRIVATE\s*KEY-----/i, '-----BEGIN PRIVATE KEY-----');
+  cleaned = cleaned.replace(/-----END\s*PRIVATE\s*KEY-----/i, '-----END PRIVATE KEY-----');
+
+  const body = cleaned
+    .replace('-----BEGIN PRIVATE KEY-----', '')
+    .replace('-----END PRIVATE KEY-----', '')
+    .trim();
+
+  return `-----BEGIN PRIVATE KEY-----\n${body}\n-----END PRIVATE KEY-----`;
+}
+
+const serviceAccount = loadServiceAccount();
 
 // --- CẤU HÌNH CHUNG ---
 const DOWNLOADS_DIR = path.join(__dirname, 'downloads');
@@ -10,8 +39,20 @@ const RESULT_INDEX_FILE = path.join(DOWNLOADS_DIR, 'result_content_somi_vn.csv')
 const FINAL_CSV_IN_DL = path.join(DOWNLOADS_DIR, 'postfb_products_somi_vn.csv');
 const FINAL_CSV_OUTSIDE = path.join(__dirname, 'postfb_products_somi_vn.csv');
 
-const KEYFILEPATH = GOOGLE_SERVICE_ACCOUNT;
+let drive;
 const SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
+
+function getDrive() {
+  if (serviceAccount && serviceAccount.private_key) {
+    serviceAccount.private_key = normalizePrivateKey(serviceAccount.private_key);
+  }
+
+  const auth = new google.auth.GoogleAuth({
+    credentials: serviceAccount,
+    scopes: SCOPES,
+  });
+  return google.drive({ version: 'v3', auth });
+}
 
 // --- DANH SÁCH CÁC FOLDER CẦN XỬ LÝ ---
 const FOLDERS_TO_PROCESS = [
@@ -19,18 +60,15 @@ const FOLDERS_TO_PROCESS = [
     id: '1PgQ1_6jMWqsOjwHZKffP8VAtpWiowJAp',
     name: 'Dài tay vạt bầu',
     saveDir: path.join(__dirname, 'images', 'somi', 'vn', 'daitay_vatbau'),
-    csvPathValue: "images\\\\somi\\\\vn\\\\daitay_vatbau"
+    csvPathValue: "images\\somi\\vn\\daitay_vatbau"
   },
   {
     id: '1NRWPiZMoPxPAWT-iyup8wtHAIcoH_630',
     name: 'Ngắn tay vạt ngang xẻ tà',
     saveDir: path.join(__dirname, 'images', 'somi', 'vn', 'ngantay_vatngang_xeta'),
-    csvPathValue: "images\\\\somi\\\\vn\\\\ngantay_vatngang_xeta"
+    csvPathValue: "images\\somi\\vn\\ngantay_vatngang_xeta"
   }
 ];
-
-const auth = new google.auth.GoogleAuth({ credentials: KEYFILEPATH, scopes: SCOPES });
-const drive = google.drive({ version: 'v3', auth });
 
 /**
  * Xóa sạch ảnh cũ trong thư mục
@@ -107,6 +145,8 @@ async function downloadFile(fileId, fileName, saveDir, csvPathValue) {
   const destPath = path.join(saveDir, fileName);
   const dest = fs.createWriteStream(destPath);
 
+  console.log(`📥 Đang tải file: ${fileName}`);
+
   try {
     const res = await drive.files.get({ fileId: fileId, alt: 'media' }, { responseType: 'stream' });
 
@@ -133,6 +173,8 @@ async function downloadFile(fileId, fileName, saveDir, csvPathValue) {
  */
 async function startProcess() {
   try {
+    drive = getDrive();
+
     // 1. Khởi tạo môi trường
     if (!fs.existsSync(DOWNLOADS_DIR)) fs.mkdirSync(DOWNLOADS_DIR);
     if (fs.existsSync(FINAL_CSV_IN_DL)) fs.unlinkSync(FINAL_CSV_IN_DL);
@@ -175,6 +217,7 @@ async function startProcess() {
 
   } catch (err) {
     console.error('Lỗi hệ thống nghiêm trọng:', err.message);
+    console.error(err.stack);
   }
 }
 

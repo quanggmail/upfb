@@ -1,10 +1,38 @@
 const { google } = require('googleapis');
 const fs = require('fs');
 const path = require('path');
-const { GOOGLE_SERVICE_ACCOUNT } = require('./private-config');
+
+const SERVICE_ACCOUNT_FILE = process.env.GOOGLE_SERVICE_ACCOUNT_FILE || path.join(__dirname, 'google-creds.json');
+
+function loadServiceAccount() {
+  const filePath = SERVICE_ACCOUNT_FILE;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (err) {
+    console.error('Failed to read service account JSON from', filePath, '-', err.message);
+    throw err;
+  }
+}
+
+function normalizePrivateKey(key) {
+  if (!key || typeof key !== 'string') return key;
+  let cleaned = key.trim().replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  cleaned = cleaned.replace(/\n/g, '');
+  cleaned = cleaned.replace(/\s+/g, '');
+  cleaned = cleaned.replace(/-----BEGIN\s*PRIVATE\s*KEY-----/i, '-----BEGIN PRIVATE KEY-----');
+  cleaned = cleaned.replace(/-----END\s*PRIVATE\s*KEY-----/i, '-----END PRIVATE KEY-----');
+
+  const body = cleaned
+    .replace('-----BEGIN PRIVATE KEY-----', '')
+    .replace('-----END PRIVATE KEY-----', '')
+    .trim();
+
+  return `-----BEGIN PRIVATE KEY-----\n${body}\n-----END PRIVATE KEY-----`;
+}
+
+const serviceAccount = loadServiceAccount();
 
 // --- CẤU HÌNH CHUNG ---
-const KEYFILEPATH = GOOGLE_SERVICE_ACCOUNT;
 const SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
 
 // --- DANH SÁCH CÁC FOLDER CẦN TẢI ---
@@ -16,8 +44,19 @@ const FOLDERS_TO_PROCESS = [
   }
 ];
 
-const auth = new google.auth.GoogleAuth({ credentials: KEYFILEPATH, scopes: SCOPES });
-const drive = google.drive({ version: 'v3', auth });
+function getDrive() {
+  if (serviceAccount && serviceAccount.private_key) {
+    serviceAccount.private_key = normalizePrivateKey(serviceAccount.private_key);
+  }
+
+  const auth = new google.auth.GoogleAuth({
+    credentials: serviceAccount,
+    scopes: SCOPES,
+  });
+  return google.drive({ version: 'v3', auth });
+}
+
+const drive = getDrive();
 
 /**
  * Xóa sạch ảnh cũ trong thư mục hoặc tạo mới

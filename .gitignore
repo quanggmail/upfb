@@ -35,6 +35,7 @@ TEST*.xml
 Thumbs.db
 
 # Local secrets and credential files
+google-creds.json
 credentials.json
 private-config.js
 
